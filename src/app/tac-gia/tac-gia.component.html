@@ -1,0 +1,113 @@
+<div class="page-wrapper">
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-user-edit header-icon"></i>
+      <div>
+        <h1>Quản lý Tác Giả</h1>
+        <p class="subtitle">Thông tin các tác giả trong hệ thống</p>
+      </div>
+    </div>
+    <button pButton pRipple label="Thêm Tác Giả" icon="pi pi-plus"
+      class="p-button-primary btn-add" (click)="openDialog()"></button>
+  </div>
+
+  <p-card styleClass="toolbar-card">
+    <div class="toolbar">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input pInputText type="text" [(ngModel)]="searchText"
+          (ngModelChange)="onSearch()" placeholder="Tìm tên tác giả, quốc tịch..." />
+      </span>
+      <span class="record-count">Tổng: <strong>{{ totalRecords }}</strong> tác giả</span>
+    </div>
+  </p-card>
+
+  <p-card styleClass="table-card">
+    <p-table [value]="tacGias" [loading]="loading" [paginator]="true"
+      [rows]="10" [rowsPerPageOptions]="[10, 25, 50]"
+      styleClass="p-datatable-striped p-datatable-gridlines"
+      responsiveLayout="scroll">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width:70px">ID</th>
+          <th pSortableColumn="hoTen">Họ Tên <p-sortIcon field="hoTen"></p-sortIcon></th>
+          <th>Quốc Tịch</th>
+          <th>Ngày Sinh</th>
+          <th style="width:120px; text-align:center">Thao Tác</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td><span class="id-badge">{{ item.tacGiaId }}</span></td>
+          <td>
+            <div class="user-cell">
+              <p-avatar [label]="getInitials(item.hoTen)" shape="circle"
+                styleClass="avatar-small"></p-avatar>
+              <span class="name-cell">{{ item.hoTen }}</span>
+            </div>
+          </td>
+          <td>{{ item.quocTich || '—' }}</td>
+          <td>{{ item.ngaySinh ? (item.ngaySinh | date:'dd/MM/yyyy') : '—' }}</td>
+          <td>
+            <div class="action-buttons">
+              <button pButton pRipple icon="pi pi-pencil"
+                class="p-button-rounded p-button-text p-button-info"
+                pTooltip="Sửa" (click)="openDialog(item)"></button>
+              <button pButton pRipple icon="pi pi-trash"
+                class="p-button-rounded p-button-text p-button-danger"
+                pTooltip="Xoá" (click)="confirmDelete(item)"></button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="5" class="empty-table">
+            <i class="pi pi-inbox"></i><p>Không có dữ liệu</p>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<p-dialog [(visible)]="displayDialog" [header]="dialogTitle" [modal]="true"
+  [style]="{width:'480px'}" [draggable]="false" styleClass="crud-dialog">
+  <ng-template pTemplate="content">
+    <form #form="ngForm" class="dialog-form">
+      <div class="field">
+        <label>Họ Tên <span class="required">*</span></label>
+        <input type="text" pInputText [(ngModel)]="editItem.hoTen"
+          name="hoTen" required placeholder="Nhập họ tên tác giả..."
+          [ngClass]="{'ng-invalid ng-dirty': submitted && !editItem.hoTen}" />
+        <small class="p-error" *ngIf="submitted && !editItem.hoTen">Bắt buộc nhập.</small>
+      </div>
+      <div class="field">
+        <label>Quốc Tịch</label>
+        <input type="text" pInputText [(ngModel)]="editItem.quocTich"
+          name="quocTich" placeholder="VD: Việt Nam, Pháp..." />
+      </div>
+      <div class="field">
+        <label>Ngày Sinh</label>
+        <p-calendar [(ngModel)]="editItem.ngaySinh" name="ngaySinh"
+          dateFormat="dd/mm/yy" [showIcon]="true"
+          placeholder="Chọn ngày sinh" [yearNavigator]="true"
+          yearRange="1900:2010"></p-calendar>
+      </div>
+    </form>
+  </ng-template>
+  <ng-template pTemplate="footer">
+    <button pButton pRipple label="Huỷ" icon="pi pi-times"
+      class="p-button-text" (click)="closeDialog()"></button>
+    <button pButton pRipple [label]="isEditing ? 'Cập nhật' : 'Thêm mới'"
+      icon="pi pi-check" (click)="save()" [loading]="saving"></button>
+  </ng-template>
+</p-dialog>
+
+<p-confirmDialog [style]="{width:'400px'}" icon="pi pi-exclamation-triangle"
+  acceptLabel="Xoá" rejectLabel="Huỷ"
+  acceptButtonStyleClass="p-button-danger" rejectButtonStyleClass="p-button-text"></p-confirmDialog>
+<p-toast></p-toast>

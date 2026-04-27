@@ -1,0 +1,168 @@
+<div class="page-wrapper">
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-dollar header-icon"></i>
+      <div>
+        <h1>Quản lý Phiếu Phạt</h1>
+        <p class="subtitle">Theo dõi các khoản phạt trả sách trễ</p>
+      </div>
+    </div>
+    <button pButton pRipple label="Tạo Phiếu Phạt" icon="pi pi-plus"
+      class="p-button-primary btn-add" (click)="openDialog()"></button>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-row">
+    <div class="stat-card stat-red">
+      <i class="pi pi-times-circle"></i>
+      <div>
+        <span class="stat-label">Chưa thanh toán</span>
+        <span class="stat-value">{{ countUnpaid() }}</span>
+      </div>
+    </div>
+    <div class="stat-card stat-green">
+      <i class="pi pi-check-circle"></i>
+      <div>
+        <span class="stat-label">Đã thanh toán</span>
+        <span class="stat-value">{{ countPaid() }}</span>
+      </div>
+    </div>
+    <div class="stat-card stat-blue">
+      <i class="pi pi-wallet"></i>
+      <div>
+        <span class="stat-label">Tổng tiền phạt</span>
+        <span class="stat-value">{{ totalFine() | currency:'VND':'symbol':'1.0-0' }}</span>
+      </div>
+    </div>
+  </div>
+
+  <p-card styleClass="toolbar-card">
+    <div class="toolbar">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input pInputText type="text" [(ngModel)]="searchText"
+          (ngModelChange)="onSearch()" placeholder="Tìm theo ID phiếu mượn, lý do..." />
+      </span>
+      <div class="toolbar-filters">
+        <p-dropdown [options]="thanhToanOptions" [(ngModel)]="filterThanhToan"
+          placeholder="Lọc thanh toán" optionLabel="label" optionValue="value"
+          [showClear]="true" (onChange)="onSearch()"></p-dropdown>
+      </div>
+    </div>
+  </p-card>
+
+  <p-card styleClass="table-card">
+    <p-table [value]="phieuPhats" [loading]="loading" [paginator]="true"
+      [rows]="10" [rowsPerPageOptions]="[10, 25, 50]"
+      styleClass="p-datatable-striped p-datatable-gridlines"
+      responsiveLayout="scroll">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width:70px">ID</th>
+          <!-- <th>Phiếu Mượn</th> -->
+          <th>Độc Giả</th>
+          <th pSortableColumn="soTienPhat">Số Tiền Phạt <p-sortIcon field="soTienPhat"></p-sortIcon></th>
+          <th>Lý Do</th>
+          <th>Thanh Toán</th>
+          <!-- <th style="width:140px; text-align:center">Thao Tác</th> -->
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td><span class="id-badge">{{ item.phieuPhatId }}</span></td>
+          <!-- <td>
+            <a class="link-text" (click)="viewPhieuMuon(item.phieuMuonId)">
+              #{{ item.phieuMuonId }}
+            </a>
+          </td> -->
+          <td>{{ item.docGia || '—' }}</td>
+          <td>
+            <strong class="price-text danger">
+              {{ item.soTienPhat | currency:'VND':'symbol':'1.0-0' }}
+            </strong>
+          </td>
+          <td>{{ item.lyDo || '—' }}</td>
+          <td>
+            <p-tag
+              [value]="item.daThanhToan ? 'Đã thanh toán' : 'Chưa thanh toán'"
+              [severity]="item.daThanhToan ? 'success' : 'danger'"
+              [rounded]="true"></p-tag>
+          </td>
+          <!-- <td>
+            <div class="action-buttons">
+              <button pButton pRipple icon="pi pi-check"
+                class="p-button-rounded p-button-text p-button-success"
+                pTooltip="Đánh dấu đã thanh toán"
+                [disabled]="item.daThanhToan"
+                (click)="markPaid(item)"></button>
+              <button pButton pRipple icon="pi pi-pencil"
+                class="p-button-rounded p-button-text p-button-info"
+                pTooltip="Sửa" (click)="openDialog(item)"></button>
+              <button pButton pRipple icon="pi pi-trash"
+                class="p-button-rounded p-button-text p-button-danger"
+                pTooltip="Xoá" (click)="confirmDelete(item)"></button>
+            </div>
+          </td> -->
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="7" class="empty-table">
+            <i class="pi pi-inbox"></i><p>Không có dữ liệu</p>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<p-dialog [(visible)]="displayDialog" [header]="dialogTitle" [modal]="true"
+  [style]="{width:'500px'}" [draggable]="false" styleClass="crud-dialog">
+  <ng-template pTemplate="content">
+    <form #form="ngForm" class="dialog-form">
+      <div class="field">
+        <label>Phiếu Mượn <span class="required">*</span></label>
+        <p-dropdown [options]="phieuMuonOptions" [(ngModel)]="editItem.phieuMuonId"
+          name="phieuMuonId" optionLabel="label" optionValue="value"
+          placeholder="Chọn phiếu mượn" [filter]="true"
+          [ngClass]="{'ng-invalid ng-dirty': submitted && !editItem.phieuMuonId}"></p-dropdown>
+        <small class="p-error" *ngIf="submitted && !editItem.phieuMuonId">Bắt buộc chọn.</small>
+      </div>
+
+      <div class="field">
+        <label>Số Tiền Phạt (VNĐ) <span class="required">*</span></label>
+        <p-inputNumber [(ngModel)]="editItem.soTienPhat" name="soTienPhat"
+          mode="currency" currency="VND" locale="vi-VN"
+          placeholder="0"></p-inputNumber>
+      </div>
+
+      <div class="field">
+        <label>Lý Do</label>
+        <textarea pInputTextarea [(ngModel)]="editItem.lyDo" name="lyDo"
+          rows="3" placeholder="Nhập lý do phạt..." [autoResize]="true"></textarea>
+      </div>
+
+      <div class="field" *ngIf="isEditing">
+        <div class="flex align-items-center gap-2">
+          <p-checkbox [(ngModel)]="editItem.daThanhToan" name="daThanhToan"
+            [binary]="true" inputId="daThanhToan"></p-checkbox>
+          <label for="daThanhToan">Đã thanh toán</label>
+        </div>
+      </div>
+    </form>
+  </ng-template>
+  <ng-template pTemplate="footer">
+    <button pButton pRipple label="Huỷ" icon="pi pi-times"
+      class="p-button-text" (click)="closeDialog()"></button>
+    <button pButton pRipple [label]="isEditing ? 'Cập nhật' : 'Tạo phiếu phạt'"
+      icon="pi pi-check" (click)="save()" [loading]="saving"></button>
+  </ng-template>
+</p-dialog>
+
+<p-confirmDialog [style]="{width:'400px'}" icon="pi pi-exclamation-triangle"
+  acceptLabel="Xác nhận" rejectLabel="Huỷ"
+  acceptButtonStyleClass="p-button-primary" rejectButtonStyleClass="p-button-text"></p-confirmDialog>
+<p-toast></p-toast>

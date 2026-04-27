@@ -1,0 +1,202 @@
+<div class="page-wrapper">
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-file-edit header-icon"></i>
+      <div>
+        <h1>Quản lý Phiếu Mượn</h1>
+        <p class="subtitle">Theo dõi tình trạng mượn trả sách</p>
+      </div>
+    </div>
+    <button pButton pRipple label="Tạo Phiếu Mượn" icon="pi pi-plus"
+      class="p-button-primary btn-add" (click)="openDialog()"></button>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-row">
+    <div class="stat-card stat-blue">
+      <i class="pi pi-file-edit"></i>
+      <div>
+        <span class="stat-label">Đang mượn</span>
+        <span class="stat-value">{{ countByStatus('DangMuon') }}</span>
+      </div>
+    </div>
+    <div class="stat-card stat-green">
+      <i class="pi pi-check-circle"></i>
+      <div>
+        <span class="stat-label">Đã trả đúng hạn</span>
+        <span class="stat-value">{{ countByStatus('DaTraDung') }}</span>
+      </div>
+    </div>
+    <div class="stat-card stat-red">
+      <i class="pi pi-exclamation-circle"></i>
+      <div>
+        <span class="stat-label">Quá hạn</span>
+        <span class="stat-value">{{ countByStatus('QuaHan') }}</span>
+      </div>
+    </div>
+    <div class="stat-card stat-gray">
+      <i class="pi pi-list"></i>
+      <div>
+        <span class="stat-label">Tổng phiếu</span>
+        <span class="stat-value">{{ allPhieuMuons.length }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <p-card styleClass="toolbar-card">
+    <div class="toolbar">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input pInputText type="text" [(ngModel)]="searchText"
+          (ngModelChange)="onSearch()" placeholder="Tìm độc giả, sách..." />
+      </span>
+      <div class="toolbar-filters">
+        <p-dropdown [options]="trangThaiOptions" [(ngModel)]="filterTrangThai"
+          placeholder="Lọc trạng thái" optionLabel="label" optionValue="value"
+          [showClear]="true" (onChange)="onSearch()"></p-dropdown>
+      </div>
+    </div>
+  </p-card>
+
+  <!-- Table -->
+  <p-card styleClass="table-card">
+    <p-table [value]="phieuMuons" [loading]="loading" [paginator]="true"
+      [rows]="10" [rowsPerPageOptions]="[10, 25, 50]"
+      styleClass="p-datatable-striped p-datatable-gridlines"
+      responsiveLayout="scroll">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width:70px">ID</th>
+          <th>Độc Giả</th>
+          <th>Sách</th>
+          <th>Ngày Mượn</th>
+          <th>Hạn Trả</th>
+          <!-- <th>Ngày Trả Thực</th> -->
+          <th>Trạng Thái</th>
+          <!-- <th style="width:140px; text-align:center">Thao Tác</th> -->
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-item>
+        <tr [ngClass]="{'row-overdue': item.trangThai === 'QuaHan'}">
+          <td><span class="id-badge">{{ item.phieuMuonId }}</span></td>
+          <td>
+            <div class="user-cell">
+              <p-avatar [label]="getInitials(item.tenDocGia)" shape="circle"
+                styleClass="avatar-small"></p-avatar>
+              <span>{{ item.tenDocGia }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="name-cell">
+              <i class="pi pi-book" style="color:var(--primary-500); margin-right:6px"></i>
+              {{ item.tenSach }}
+            </span>
+          </td>
+          <td>{{ item.ngayMuon | date:'dd/MM/yyyy' }}</td>
+          <td [ngClass]="{'text-danger': isOverdue(item)}">
+            {{ item.ngayHenTra | date:'dd/MM/yyyy' }}
+          </td>
+          <!-- <td>{{ (item.ngayTraThuc | date:'dd/MM/yyyy') || '—' }}</td> -->
+          <td>
+            <p-tag [value]="getTrangThaiLabel(item.trangThai)"
+              [severity]="getTrangThaiSeverity(item.trangThai)"
+              [rounded]="true"></p-tag>
+          </td>
+          <!-- <td>
+            <div class="action-buttons">
+              <button pButton pRipple icon="pi pi-pencil"
+                class="p-button-rounded p-button-text p-button-info"
+                pTooltip="Sửa" (click)="openDialog(item)"></button>
+              <button pButton pRipple icon="pi pi-replay"
+                class="p-button-rounded p-button-text p-button-success"
+                pTooltip="Xác nhận trả" (click)="confirmReturn(item)"
+                [disabled]="item.trangThai !== 'DangMuon' && item.trangThai !== 'QuaHan'"></button>
+              <button pButton pRipple icon="pi pi-trash"
+                class="p-button-rounded p-button-text p-button-danger"
+                pTooltip="Xoá" (click)="confirmDelete(item)"></button>
+            </div>
+          </td> -->
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="empty-table">
+            <i class="pi pi-inbox"></i>
+            <p>Không có dữ liệu</p>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<!-- Dialog Thêm/Sửa Phiếu Mượn -->
+<p-dialog [(visible)]="displayDialog" [header]="dialogTitle" [modal]="true"
+  [style]="{width:'560px'}" [draggable]="false" styleClass="crud-dialog">
+
+  <ng-template pTemplate="content">
+    <form #form="ngForm" class="dialog-form">
+      <div class="field">
+        <label>Độc Giả <span class="required">*</span></label>
+        <p-dropdown [options]="docGiaOptions" [(ngModel)]="editItem.docGiaId"
+          name="docGiaId" optionLabel="hoTen" optionValue="docGiaId"
+          placeholder="Chọn độc giả" [filter]="true" filterBy="hoTen"
+          [required]="true"
+          [ngClass]="{'ng-invalid ng-dirty': submitted && !editItem.docGiaId}"></p-dropdown>
+        <small class="p-error" *ngIf="submitted && !editItem.docGiaId">Bắt buộc chọn.</small>
+      </div>
+
+      <div class="field">
+        <label>Sách <span class="required">*</span></label>
+        <p-dropdown [options]="sachOptions" [(ngModel)]="editItem.sachId"
+          name="sachId" optionLabel="tenSach" optionValue="sachId"
+          placeholder="Chọn sách" [filter]="true" filterBy="tenSach"
+          [required]="true"
+          [ngClass]="{'ng-invalid ng-dirty': submitted && !editItem.sachId}"></p-dropdown>
+        <small class="p-error" *ngIf="submitted && !editItem.sachId">Bắt buộc chọn.</small>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Ngày Mượn <span class="required">*</span></label>
+          <p-calendar [(ngModel)]="editItem.ngayMuon" name="ngayMuon"
+            dateFormat="dd/mm/yy" [showIcon]="true" placeholder="Chọn ngày"></p-calendar>
+        </div>
+        <div class="field">
+          <label>Hạn Trả <span class="required">*</span></label>
+          <p-calendar [(ngModel)]="editItem.ngayHenTra" name="ngayHenTra"
+            dateFormat="dd/mm/yy" [showIcon]="true" placeholder="Chọn ngày"></p-calendar>
+        </div>
+      </div>
+
+      <div class="form-row" *ngIf="isEditing">
+        <div class="field">
+          <label>Ngày Trả Thực Tế</label>
+          <p-calendar [(ngModel)]="editItem.ngayTraThuc" name="ngayTraThuc"
+            dateFormat="dd/mm/yy" [showIcon]="true" placeholder="(chưa trả)"></p-calendar>
+        </div>
+        <div class="field">
+          <label>Trạng Thái</label>
+          <p-dropdown [options]="trangThaiOptions" [(ngModel)]="editItem.trangThai"
+            name="trangThai" optionLabel="label" optionValue="value"></p-dropdown>
+        </div>
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <button pButton pRipple label="Huỷ" icon="pi pi-times"
+      class="p-button-text" (click)="closeDialog()"></button>
+    <button pButton pRipple [label]="isEditing ? 'Cập nhật' : 'Tạo phiếu'"
+      icon="pi pi-check" (click)="save()" [loading]="saving"></button>
+  </ng-template>
+</p-dialog>
+
+<p-confirmDialog [style]="{width:'420px'}" icon="pi pi-exclamation-triangle"
+  acceptLabel="Xác nhận" rejectLabel="Huỷ"
+  acceptButtonStyleClass="p-button-primary" rejectButtonStyleClass="p-button-text"></p-confirmDialog>
+<p-toast></p-toast>

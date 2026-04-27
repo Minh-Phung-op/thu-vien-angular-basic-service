@@ -1,0 +1,156 @@
+<div class="page-wrapper">
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-book header-icon"></i>
+      <div>
+        <h1>Quản lý Sách</h1>
+        <p class="subtitle">Danh sách sách trong thư viện</p>
+      </div>
+    </div>
+    <button pButton pRipple label="Thêm Sách" icon="pi pi-plus" class="p-button-primary btn-add"
+      (click)="openDialog()"></button>
+  </div>
+
+  <!-- Toolbar -->
+  <p-card styleClass="toolbar-card">
+    <div class="toolbar">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input pInputText type="text" [(ngModel)]="searchText" (ngModelChange)="onSearch()"
+          placeholder="Tìm kiếm sách..." />
+      </span>
+      <div class="toolbar-filters">
+        <p-dropdown [options]="theLoaiOptions" [(ngModel)]="filterTheLoai" placeholder="Lọc thể loại"
+          optionLabel="tenTheLoai" optionValue="theLoaiId" [showClear]="true" (onChange)="onSearch()"></p-dropdown>
+      </div>
+      <span class="record-count">Tổng: <strong>{{ totalRecords }}</strong> sách</span>
+    </div>
+  </p-card>
+
+  <!-- Table -->
+  <p-card styleClass="table-card">
+    <p-table [value]="sachs" [loading]="loading" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 25, 50]"
+      [totalRecords]="totalRecords" styleClass="p-datatable-striped p-datatable-gridlines" responsiveLayout="scroll">
+
+      <ng-template pTemplate="header">
+        <tr>
+          <th style="width:70px" pSortableColumn="sachId">ID <p-sortIcon field="sachId"></p-sortIcon></th>
+          <th pSortableColumn="tenSach">Tên Sách <p-sortIcon field="tenSach"></p-sortIcon></th>
+          <th>Thể Loại</th>
+          <th>Tác Giả</th>
+          <th pSortableColumn="namXuatBan">Năm XB <p-sortIcon field="namXuatBan"></p-sortIcon></th>
+          <th pSortableColumn="soLuongTon">Tồn kho <p-sortIcon field="soLuongTon"></p-sortIcon></th>
+          <th pSortableColumn="giaThue">Giá thuê <p-sortIcon field="giaThue"></p-sortIcon></th>
+          <th style="width:120px; text-align:center">Thao Tác</th>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td><span class="id-badge">{{ item.sachId }}</span></td>
+          <td>
+            <span class="name-cell">
+              <i class="pi pi-book" style="color:var(--primary-500); margin-right:6px"></i>
+              {{ item.tenSach }}
+            </span>
+          </td>
+          <td>
+            <p-tag [value]="item.tenTheLoai" severity="info" [rounded]="true"></p-tag>
+          </td>
+          <td>
+            <span *ngFor="let item of item.danhSachTacGia; let last = last">
+              {{ item.hoTen }}<span *ngIf="!last">, </span>
+            </span>
+            <span *ngIf="!item.danhSachTacGia?.length">—</span>
+          </td>
+          <td>{{ item.namXuatBan }}</td>
+          <td>
+            <p-tag [value]="item.soLuongTon + ' cuốn'" [severity]="item.soLuongTon > 0 ? 'success' : 'danger'"></p-tag>
+          </td>
+          <td>
+            <strong class="price-text">{{ item.giaThue | currency:'VND':'symbol':'1.0-0' }}</strong>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button pButton pRipple icon="pi pi-pencil" class="p-button-rounded p-button-text p-button-info"
+                pTooltip="Chỉnh sửa" (click)="openDialog(item)"></button>
+              <button pButton pRipple icon="pi pi-trash" class="p-button-rounded p-button-text p-button-danger"
+                pTooltip="Xoá" (click)="confirmDelete(item)"></button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="8" class="empty-table">
+            <i class="pi pi-inbox"></i>
+            <p>Không có dữ liệu</p>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</div>
+
+<!-- Dialog Thêm/Sửa -->
+<p-dialog [(visible)]="displayDialog" [header]="dialogTitle" [modal]="true" [style]="{width:'600px'}"
+  [draggable]="false" styleClass="crud-dialog">
+
+  <ng-template pTemplate="content">
+    <form #form="ngForm" class="dialog-form">
+      <div class="field">
+        <label>Tên Sách <span class="required">*</span></label>
+        <input type="text" pInputText [(ngModel)]="editItem.tenSach" name="tenSach" required
+          placeholder="Nhập tên sách..." [ngClass]="{'ng-invalid ng-dirty': submitted && !editItem.tenSach}" />
+        <small class="p-error" *ngIf="submitted && !editItem.tenSach">Bắt buộc nhập.</small>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Thể Loại <span class="required">*</span></label>
+          <p-dropdown [options]="theLoaiOptions" [(ngModel)]="editItem.theLoaiId" name="theLoaiId"
+            optionLabel="tenTheLoai" optionValue="theLoaiId" placeholder="Chọn thể loại" [required]="true"
+            [ngClass]="{'ng-invalid ng-dirty': submitted && !editItem.theLoaiId}"></p-dropdown>
+          <small class="p-error" *ngIf="submitted && !editItem.theLoaiId">Bắt buộc chọn.</small>
+        </div>
+
+        <div class="field">
+          <label>Tác Giả</label>
+          <p-multiSelect [options]="tacGiaOptions" [(ngModel)]="selectedTacGiaIds" name="tacGias" optionLabel="hoTen"
+            optionValue="tacGiaId" placeholder="Chọn tác giả" display="chip"></p-multiSelect>
+        </div>
+
+        <div class="field">
+          <label>Năm Xuất Bản <span class="required">*</span></label>
+          <p-inputNumber [(ngModel)]="editItem.namXuatBan" name="namXuatBan" [min]="1900" [max]="2100"
+            [useGrouping]="false" placeholder="VD: 2023"></p-inputNumber>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>Số Lượng Tồn <span class="required">*</span></label>
+          <p-inputNumber [(ngModel)]="editItem.soLuongTon" name="soLuongTon" [min]="0" placeholder="0"></p-inputNumber>
+        </div>
+        <div class="field">
+          <label>Giá Thuê (VNĐ) <span class="required">*</span></label>
+          <p-inputNumber [(ngModel)]="editItem.giaThue" name="giaThue" mode="currency" currency="VND" locale="vi-VN"
+            placeholder="0"></p-inputNumber>
+        </div>
+      </div>
+
+
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <button pButton pRipple label="Huỷ" icon="pi pi-times" class="p-button-text" (click)="closeDialog()"></button>
+    <button pButton pRipple [label]="isEditing ? 'Cập nhật' : 'Thêm mới'" icon="pi pi-check" (click)="save()"
+      [loading]="saving"></button>
+  </ng-template>
+</p-dialog>
+
+<p-confirmDialog [style]="{width:'400px'}" icon="pi pi-exclamation-triangle" acceptLabel="Xoá" rejectLabel="Huỷ"
+  acceptButtonStyleClass="p-button-danger" rejectButtonStyleClass="p-button-text"></p-confirmDialog>
+<p-toast></p-toast>

@@ -1,0 +1,201 @@
+<div class="page-wrapper">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <i class="pi pi-tags header-icon"></i>
+      <div>
+        <h1>Quản lý Thể Loại</h1>
+        <p class="subtitle">Danh sách thể loại sách trong hệ thống</p>
+      </div>
+    </div>
+
+    <button 
+      pButton 
+      type="button"
+      label="Thêm Thể Loại" 
+      icon="pi pi-plus"
+      class="p-button-primary btn-add"
+      (click)="openDialog()">
+    </button>
+  </div>
+
+  <!-- Toolbar -->
+  <p-card styleClass="toolbar-card">
+    <div class="toolbar">
+      <span class="p-input-icon-left search-box">
+        <i class="pi pi-search"></i>
+        <input 
+          pInputText 
+          type="text" 
+          [(ngModel)]="searchText"
+          (ngModelChange)="onSearch()" 
+          placeholder="Tìm kiếm thể loại..." />
+      </span>
+
+      <div class="toolbar-right">
+        <span class="record-count">
+          Tổng: <strong>{{ totalRecords }}</strong> thể loại
+        </span>
+      </div>
+    </div>
+  </p-card>
+
+  <!-- Table -->
+  <p-card styleClass="table-card">
+    <p-table 
+      [value]="theLoais" 
+      [loading]="loading"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10,25,50]"
+      [totalRecords]="totalRecords"
+      dataKey="theLoaiId"
+      styleClass="p-datatable-striped p-datatable-gridlines"
+      responsiveLayout="scroll"
+      [globalFilterFields]="['tenTheLoai','moTa']">
+
+      <!-- Header -->
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="theLoaiId" style="width:80px">
+            ID <p-sortIcon field="theLoaiId"></p-sortIcon>
+          </th>
+
+          <th pSortableColumn="tenTheLoai">
+            Tên Thể Loại <p-sortIcon field="tenTheLoai"></p-sortIcon>
+          </th>
+
+          <th>Mô Tả</th>
+
+          <th style="width:140px; text-align:center">
+            Thao Tác
+          </th>
+        </tr>
+      </ng-template>
+
+      <!-- Body -->
+      <ng-template pTemplate="body" let-item>
+        <tr>
+          <td>
+            <span class="id-badge">{{ item.theLoaiId }}</span>
+          </td>
+
+          <td>
+            <span class="name-cell">
+              <i class="pi pi-tag"></i>
+              {{ item.tenTheLoai }}
+            </span>
+          </td>
+
+          <td>
+            {{ item.moTa || '—' }}
+          </td>
+
+          <td>
+            <div class="action-buttons">
+
+              <button 
+                pButton 
+                type="button"
+                icon="pi pi-pencil"
+                class="p-button-rounded p-button-text p-button-info"
+                pTooltip="Chỉnh sửa"
+                tooltipPosition="top"
+                (click)="openDialog(item)">
+              </button>
+
+              <button 
+                pButton 
+                type="button"
+                icon="pi pi-trash"
+                class="p-button-rounded p-button-text p-button-danger"
+                pTooltip="Xoá"
+                tooltipPosition="top"
+                (click)="confirmDelete(item)">
+              </button>
+
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- Empty -->
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="4" class="empty-table">
+            <i class="pi pi-inbox"></i>
+            <p>Không có dữ liệu</p>
+          </td>
+        </tr>
+      </ng-template>
+
+    </p-table>
+  </p-card>
+</div>
+
+<!-- Dialog -->
+<p-dialog 
+  [(visible)]="displayDialog" 
+  [header]="dialogTitle"
+  [modal]="true"
+  [style]="{width:'480px'}"
+  [draggable]="false"
+  [resizable]="false">
+
+  <ng-template pTemplate="content">
+    <form #form="ngForm">
+
+      <div class="field">
+        <label>Tên Thể Loại *</label>
+        <input 
+          pInputText 
+          [(ngModel)]="editItem.tenTheLoai"
+          name="tenTheLoai"
+          required />
+
+        <small 
+          class="p-error" 
+          *ngIf="submitted && !editItem.tenTheLoai">
+          Bắt buộc nhập
+        </small>
+      </div>
+
+      <div class="field">
+        <label>Mô Tả</label>
+        <textarea 
+          pInputTextarea 
+          [(ngModel)]="editItem.moTa"
+          name="moTa"
+          rows="4">
+        </textarea>
+      </div>
+
+    </form>
+  </ng-template>
+
+  <ng-template pTemplate="footer">
+    <button 
+      pButton 
+      type="button"
+      label="Huỷ" 
+      icon="pi pi-times"
+      class="p-button-text"
+      (click)="closeDialog()">
+    </button>
+
+    <button 
+      pButton 
+      type="button"
+      [label]="isEditing ? 'Cập nhật' : 'Thêm mới'"
+      icon="pi pi-check"
+      (click)="save()"
+      [loading]="saving">
+    </button>
+  </ng-template>
+</p-dialog>
+
+<!-- Confirm -->
+<p-confirmDialog></p-confirmDialog>
+
+<p-toast></p-toast>
